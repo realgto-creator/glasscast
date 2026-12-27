@@ -64,11 +64,33 @@ targets:
         product: MWDATCore
       - package: MWDAT
         product: MWDATCamera
+      - target: GlassCastWatch
+        embed: true
+  # Watch companion: two big buttons that ask the iPhone app to take a photo or
+  # toggle recording over WatchConnectivity. No Config xcconfig here: that file
+  # pins the iPhone bundle id, so this target sets its own identifier below.
+  GlassCastWatch:
+    type: application
+    platform: watchOS
+    deploymentTarget: "9.0"
+    sources:
+      - path: GlassCastWatch
+    settings:
+      base:
+        INFOPLIST_FILE: GlassCastWatch/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        PRODUCT_BUNDLE_IDENTIFIER: dev.glasscast.app.watchkitapp
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "4"
+        CODE_SIGN_STYLE: Automatic
 schemes:
   GlassCast:
     build:
       targets:
         GlassCast: all
+        GlassCastWatch: all
     run:
       config: Debug
     archive:
