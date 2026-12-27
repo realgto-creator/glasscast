@@ -11,6 +11,7 @@ import UIKit
 /// - `GET /audio`        → glasses microphone as an endless 16 kHz mono WAV (503 while off)
 /// - `GET /photo.jpg`    → the newest photo taken with the glasses (404 before the first)
 /// - `POST /capture`     → asks the glasses to take a photo (202; 409 unless streaming)
+/// - `POST /record`      → toggles video recording (202; 409 unless streaming)
 /// - `GET /status`       → JSON `{state, fps, width, height, clients, audio, photo}`
 ///
 /// All mutable state is confined to `queue`. Only the newest frame is kept, and each
@@ -40,6 +41,8 @@ final class MJPEGServer: @unchecked Sendable {
   var onError: ((String) -> Void)?
   /// Called on the main queue for `POST /capture`.
   var onCaptureRequest: (() -> Void)?
+  /// Called on the main queue for `POST /record`.
+  var onRecordRequest: (() -> Void)?
 
   private let queue = DispatchQueue(label: "dev.glasscast.mjpeg-server")
   private var listener: NWListener?
@@ -191,6 +194,10 @@ final class MJPEGServer: @unchecked Sendable {
       capture(on: connection)
       return
     }
+    if parts.count >= 2, parts[0] == "POST", path == "/record" {
+      record(on: connection)
+      return
+    }
     guard parts.count >= 2, parts[0] == "GET" || parts[0] == "HEAD" else {
       respond(on: connection, status: "405 Method Not Allowed", type: "text/plain", body: Data("Method not allowed\n".utf8))
       return
@@ -230,6 +237,16 @@ final class MJPEGServer: @unchecked Sendable {
     }
     DispatchQueue.main.async { [weak self] in self?.onCaptureRequest?() }
     respond(on: connection, status: "202 Accepted", type: "text/plain", body: Data("Taking a photo\n".utf8))
+  }
+
+  /// The request body (if any) is ignored; recording starts or stops right away.
+  private func record(on connection: NWConnection) {
+    guard status.state == "streaming" else {
+      respond(on: connection, status: "409 Conflict", type: "text/plain", body: Data("Live view isn't running\n".utf8))
+      return
+    }
+    DispatchQueue.main.async { [weak self] in self?.onRecordRequest?() }
+    respond(on: connection, status: "202 Accepted", type: "text/plain", body: Data("Toggling recording\n".utf8))
   }
 
   private func respond(on connection: NWConnection, status: String, type: String, body: Data) {

@@ -1,5 +1,6 @@
 import CoreImage.CIFilterBuiltins
 import SwiftUI
+import UIKit
 
 struct LiveView: View {
   @Bindable var manager: WearablesManager
@@ -15,6 +16,11 @@ struct LiveView: View {
   @AppStorage("landscapeFill") private var landscapeFill = false
   @State private var toast: String?
   @State private var toastTask: Task<Void, Never>?
+  /// Blackout: covers the whole UI in black and drops the screen brightness to zero, so
+  /// the phone looks off while the stream keeps running. Long-press the black to leave.
+  @State private var blackout = false
+  /// Brightness to restore when leaving blackout; nil while not blacked out.
+  @State private var savedBrightness: CGFloat?
   @Environment(\.verticalSizeClass) private var verticalSizeClass
 
   private var isLandscape: Bool { verticalSizeClass == .compact }
@@ -91,12 +97,24 @@ struct LiveView: View {
           .foregroundStyle(.white)
           .transition(.opacity)
       }
+
+      // Topmost on purpose: covers the preview, the controls and any toast. Taps are
+      // swallowed (no gesture matches a plain tap); only a deliberate 1-second press
+      // leaves, so a pocket or a brush of the hand can't light the screen back up.
+      if blackout {
+        Color.black
+          .ignoresSafeArea()
+          .contentShape(Rectangle())
+          .onLongPressGesture(minimumDuration: 1.0) { exitBlackout() }
+          .accessibilityLabel("Screen blacked out")
+          .accessibilityHint("Long press to bring the controls back")
+      }
     }
     .onChange(of: isLandscape) { _, landscape in
       // The full panel doesn't fit in landscape: start folded, unfold to the side panel.
       withAnimation(.snappy) { controlsHidden = landscape }
     }
-    .statusBarHidden(controlsHidden || isLandscape)
+    .statusBarHidden(controlsHidden || isLandscape || blackout)
     .sheet(isPresented: $showShareSheet) {
       ShareSheet(manager: manager)
         .presentationDetents([.medium])
@@ -122,7 +140,7 @@ struct LiveView: View {
   private var portraitOverlay: some View {
       VStack {
         if !controlsHidden {
-          StatusBar(manager: manager)
+          StatusBar(manager: manager, onBlackout: enterBlackout)
             .transition(.move(edge: .top).combined(with: .opacity))
         }
         // Shown even with the controls folded away: the user needs to know.
@@ -159,7 +177,7 @@ struct LiveView: View {
     HStack(alignment: .top, spacing: 12) {
       VStack(alignment: .leading, spacing: 8) {
         if !controlsHidden {
-          StatusBar(manager: manager)
+          StatusBar(manager: manager, onBlackout: enterBlackout)
             .frame(maxWidth: 420)
             .transition(.opacity)
         }
@@ -195,6 +213,22 @@ struct LiveView: View {
 extension LiveView {
   fileprivate func toggleControls() {
     withAnimation(.snappy) { controlsHidden.toggle() }
+  }
+
+  /// Remembers the current brightness, then turns the screen fully dark. View layer
+  /// only: the stream, the manager and the server keep running untouched underneath.
+  fileprivate func enterBlackout() {
+    savedBrightness = UIScreen.main.brightness
+    UIScreen.main.brightness = 0
+    blackout = true
+  }
+
+  fileprivate func exitBlackout() {
+    if let savedBrightness {
+      UIScreen.main.brightness = savedBrightness
+      self.savedBrightness = nil
+    }
+    blackout = false
   }
 
   fileprivate func toggleFill() {
@@ -279,6 +313,8 @@ private struct ConnectionBanner: View {
 
 private struct StatusBar: View {
   var manager: WearablesManager
+  /// Set by LiveView, which owns the blackout state.
+  var onBlackout: () -> Void
 
   var body: some View {
     HStack(spacing: 8) {
@@ -326,6 +362,7 @@ private struct StatusBar: View {
           }
         }
         #endif
+        Button("Black out screen") { onBlackout() }
         Section("Glasses link: \(GlassesLink.current.label)") {
           Button("Disconnect glasses", role: .destructive) { manager.disconnectGlasses() }
         }

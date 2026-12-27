@@ -197,6 +197,10 @@ final class WearablesManager {
     server.onViewerCountChange = { [weak self] count in self?.viewerCount = count }
     server.onError = { [weak self] message in self?.errorMessage = message }
     server.onCaptureRequest = { [weak self] in self?.takePhoto() }
+    server.onRecordRequest = { [weak self] in
+      guard let self else { return }
+      if isRecording { stopRecording() } else { startRecording() }
+    }
     server.start()
 
     tasks.append(Task { [weak self] in
