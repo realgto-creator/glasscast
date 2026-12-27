@@ -34,13 +34,13 @@ final class WatchConnector: NSObject, ObservableObject, WCSessionDelegate {
         guard let self else { return }
         switch reply["state"] as? String {
         case "captured":
-          statusText = "已拍"
+          self.statusText = "已拍"
         case "recording":
-          isRecording = true
-          statusText = "錄影中"
+          self.isRecording = true
+          self.statusText = "錄影中"
         case "idle":
-          isRecording = false
-          statusText = "已停錄"
+          self.isRecording = false
+          self.statusText = "已停錄"
         default:
           break
         }
