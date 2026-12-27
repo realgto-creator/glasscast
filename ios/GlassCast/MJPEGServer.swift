@@ -250,13 +250,13 @@ final class MJPEGServer: @unchecked Sendable {
   }
 
   private func respond(on connection: NWConnection, status: String, type: String, body: Data) {
-    var response = Data(
-      ("HTTP/1.1 \(status)\r\n"
-        + "Content-Type: \(type)\r\n"
-        + "Content-Length: \(body.count)\r\n"
-        + "Cache-Control: no-store\r\n"
-        + "Access-Control-Allow-Origin: *\r\n"
-        + "Connection: close\r\n\r\n").utf8)
+    var header = "HTTP/1.1 \(status)\r\n"
+    header += "Content-Type: \(type)\r\n"
+    header += "Content-Length: \(body.count)\r\n"
+    header += "Cache-Control: no-store\r\n"
+    header += "Access-Control-Allow-Origin: *\r\n"
+    header += "Connection: close\r\n\r\n"
+    var response = Data(header.utf8)
     response.append(body)
     connection.send(content: response, completion: .contentProcessed { _ in connection.cancel() })
   }
