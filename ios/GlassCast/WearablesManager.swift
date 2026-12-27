@@ -178,6 +178,7 @@ final class WearablesManager {
   @ObservationIgnored private var frameTimes: [CFTimeInterval] = []
   @ObservationIgnored private var tasks: [Task<Void, Never>] = []
   @ObservationIgnored private let mic = GlassesMic()
+  @ObservationIgnored private let watchBridge = WatchBridge()
   @ObservationIgnored private let processor = FrameProcessor()
   @ObservationIgnored private let recorder = VideoRecorder()
   @ObservationIgnored private var photoTimeout: Task<Void, Never>?
@@ -200,6 +201,15 @@ final class WearablesManager {
     server.onRecordRequest = { [weak self] in
       guard let self else { return }
       if isRecording { stopRecording() } else { startRecording() }
+    }
+    watchBridge.onCapture = { [weak self] in self?.takePhoto() }
+    watchBridge.onRecordRequest = { [weak self] in
+      guard let self else { return }
+      if isRecording { stopRecording() } else { startRecording() }
+    }
+    watchBridge.stateProvider = { [weak self] in
+      guard let self else { return "idle" }
+      return isRecording ? "recording" : "idle"
     }
     server.start()
 
