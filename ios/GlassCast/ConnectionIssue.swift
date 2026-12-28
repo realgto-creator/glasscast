@@ -188,6 +188,7 @@ struct ConnectionIssue: Equatable {
     case .networkUnavailable: return "Connecting your glasses needs the internet. Check your connection and try again."
     case .configurationInvalid:
       return "GlassCast's Meta app settings are invalid. Check META_APP_ID and CLIENT_TOKEN in Secrets.xcconfig, or turn on Developer Mode in the Meta AI app."
+    case .unauthorized: return "Meta AI refused: this app is not authorized for your account (RegistrationError.unauthorized). This is an authorization-scope result, not a connection failure."
     case .alreadyRegistered: return "Your glasses are already connected."
     default: return "Couldn't connect your glasses: \(error.localizedDescription)"
     }
