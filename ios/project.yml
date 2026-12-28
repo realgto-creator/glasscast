@@ -14,7 +14,7 @@ configs:
 packages:
   MWDAT:
     url: https://github.com/facebook/meta-wearables-dat-ios
-    exactVersion: 1.0.1
+    exactVersion: 1.2.0
 targets:
   GlassCast:
     type: application
