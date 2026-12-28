@@ -23,6 +23,7 @@ targets:
       - path: GlassCast
         excludes:
           - Config/*.example
+          - GlassCast.entitlements
       - path: ../web/viewer.html
         buildPhase: resources
     configFiles:
@@ -38,6 +39,7 @@ targets:
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: GlassCast/GlassCast.entitlements
       configs:
         # Experimental DAT features (camera-stream audio, full-quality photos). Apps using
         # them can't be published, so only Debug builds compile them; Release never does.
