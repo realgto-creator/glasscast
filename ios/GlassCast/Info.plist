@@ -38,7 +38,7 @@
 	<key>MWDAT</key>
 	<dict>
 		<key>AppLinkURLScheme</key>
-		<string>glasscast://</string>
+		<string>https://glasscast-aasa.realgto.workers.dev/callback</string>
 		<key>MetaAppID</key>
 		<string>$(META_APP_ID)</string>
 		<key>ClientToken</key>
